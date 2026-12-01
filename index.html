@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>My Cloud Storage</title>
+<link rel="stylesheet" href="style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>My Cloud Storage</h1>
+
+<div class="upload-box">
+
+<input type="file" id="fileInput">
+
+<button onclick="uploadFile()">
+Upload
+</button>
+
+</div>
+
+<input
+type="text"
+id="search"
+placeholder="Search files..."
+onkeyup="filterFiles()">
+
+<div id="fileList"></div>
+
+</div>
+
+<script src="app.js"></script>
+
+</body>
+</html>
