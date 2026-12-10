@@ -1,56 +1,323 @@
-<div id="vaultSection" hidden>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>My Private File Vault</title>
+
 <link rel="icon" href="data:,">
-<p id="userEmail"></p>
-<button id="logoutBtn" type="button">Logout</button>
 
-<hr>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<h3>📊 Storage Dashboard</h3>
-<p id="storageStats">Loading storage information...</p>
+<style>
 
-<hr>
+* {
+    box-sizing: border-box;
+}
 
-<h3>📁 Folders</h3>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+    color: #222;
+}
+
+.container {
+    max-width: 900px;
+    margin: 20px auto;
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+}
+
+h1 {
+    text-align: center;
+    color: #0078d7;
+    margin-bottom: 30px;
+}
+
+h3 {
+    color: #222;
+    margin-top: 22px;
+}
+
+input {
+    padding: 10px;
+    margin: 6px 0;
+    max-width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+input[type="email"],
+input[type="password"],
+input[type="text"],
+input[type="search"] {
+    width: 100%;
+    max-width: 400px;
+}
+
+button {
+    background: #0078d7;
+    color: white;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 5px 3px 5px 0;
+}
+
+button:hover {
+    background: #005fa3;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #ddd;
+    margin: 22px 0;
+}
+
+.file {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    overflow-wrap: anywhere;
+}
+
+.file span {
+    min-width: 0;
+}
+
+.file span:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+#status {
+    margin-top: 18px;
+    font-weight: bold;
+    color: #0078d7;
+    overflow-wrap: anywhere;
+}
+
+#storageStats {
+    background: #eaf4ff;
+    padding: 15px;
+    border-radius: 8px;
+    color: #005fa3;
+    font-weight: bold;
+}
+
+#currentFolder {
+    color: #0078d7;
+    overflow-wrap: anywhere;
+}
+
+#fileList {
+    margin-top: 15px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 10px;
+    }
+
+    .container {
+        padding: 16px;
+        margin: 10px auto;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    .file {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    button {
+        padding: 10px 12px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🔐 My Private File Vault</h1>
+
+<!-- LOGIN SECTION -->
+
+<div id="loginSection">
+
+<h3>Login to Your Vault</h3>
+
+<form id="loginForm">
 
 <input
-    type="text"
-    id="folderName"
-    placeholder="New folder name">
+    type="email"
+    id="email"
+    placeholder="Email Address"
+    autocomplete="username"
+    required
+>
 
-<button id="createFolderBtn" type="button">
-Create Folder
+<br>
+
+<input
+    type="password"
+    id="password"
+    placeholder="Password"
+    autocomplete="current-password"
+    required
+>
+
+<br><br>
+
+<button type="submit" id="loginBtn">
+🔓 Login
 </button>
 
-<p>
-    <button id="backBtn" type="button">⬅ Back</button>
-    <strong id="currentFolder">My Files</strong>
+</form>
+
+</div>
+
+
+<!-- MAIN VAULT SECTION -->
+
+<div id="vaultSection" hidden>
+
+<p id="userEmail"></p>
+
+<button id="logoutBtn" type="button">
+🚪 Logout
+</button>
+
+<hr>
+
+
+<!-- STORAGE DASHBOARD -->
+
+<h3>📊 Storage Dashboard</h3>
+
+<p id="storageStats">
+Loading storage information...
 </p>
 
 <hr>
 
+
+<!-- FOLDER MANAGEMENT -->
+
+<h3>📁 Folder Management</h3>
+
+<input
+    type="text"
+    id="folderName"
+    placeholder="Enter new folder name"
+>
+
+<button id="createFolderBtn" type="button">
+➕ Create Folder
+</button>
+
+<br><br>
+
+<button id="backBtn" type="button">
+⬅ Back
+</button>
+
+<strong id="currentFolder">
+My Files
+</strong>
+
+<hr>
+
+
+<!-- FILE UPLOAD -->
+
 <h3>📤 Upload Files</h3>
 
-<input type="file" id="fileInput" multiple>
+<p>Select one or multiple files to upload.</p>
+
+<input
+    type="file"
+    id="fileInput"
+    multiple
+>
+
+<br><br>
 
 <button id="uploadBtn" type="button">
-Upload
+⬆ Upload Files
 </button>
 
 <hr>
+
+
+<!-- FILE SEARCH -->
 
 <h3>🔍 Search Files</h3>
 
 <input
     type="search"
     id="searchInput"
-    placeholder="Search files...">
+    placeholder="Search your files..."
+>
+
+<br><br>
 
 <button id="refreshBtn" type="button">
-Refresh Files
+🔄 Refresh Files
 </button>
+
+<hr>
+
+
+<!-- STORED FILES -->
 
 <h3>📂 Stored Files</h3>
 
-<div id="fileList"></div>
+<div id="fileList">
+Loading files...
+</div>
 
 </div>
+
+
+<!-- STATUS MESSAGE -->
+
+<p id="status" role="status" aria-live="polite"></p>
+
+</div>
+
+
+<!-- APPLICATION JAVASCRIPT -->
+
+<script src="./app.js"></script>
+
+</body>
+</html>
