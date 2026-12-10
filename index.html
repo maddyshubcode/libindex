@@ -1,124 +1,36 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>My Private File Vault</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<style>
-body {
-    font-family: Arial, sans-serif;
-    background: #f4f6f9;
-    padding: 20px;
-}
-
-.container {
-    max-width: 800px;
-    margin: auto;
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px #0001;
-}
-
-h1 {
-    text-align: center;
-    color: #0078d7;
-}
-
-input {
-    padding: 10px;
-    margin: 6px 0;
-    max-width: 100%;
-    box-sizing: border-box;
-}
-
-button {
-    background: #0078d7;
-    color: white;
-    padding: 10px 18px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-button:disabled {
-    opacity: 0.5;
-}
-
-.file {
-    display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    padding: 12px;
-    border-bottom: 1px solid #ddd;
-    overflow-wrap: anywhere;
-}
-
-#status {
-    margin: 15px 0;
-}
-
-a {
-    color: #0078d7;
-}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<h1>🔐 My Private File Vault</h1>
-
-<div id="loginSection">
-
-<h3>Login</h3>
-
-<form id="loginForm">
-
-<input
-type="email"
-id="email"
-placeholder="Email address"
-autocomplete="username"
-required>
-
-<br>
-
-<input
-type="password"
-id="password"
-placeholder="Password"
-autocomplete="current-password"
-required>
-
-<br><br>
-
-<button type="submit" id="loginBtn">
-Login
-</button>
-
-</form>
-
-</div>
-
 <div id="vaultSection" hidden>
 
 <p id="userEmail"></p>
-
-<button id="logoutBtn" type="button">
-Logout
-</button>
+<button id="logoutBtn" type="button">Logout</button>
 
 <hr>
 
-<h3>Upload Files</h3>
+<h3>📊 Storage Dashboard</h3>
+<p id="storageStats">Loading storage information...</p>
 
-<input type="file" id="fileInput">
+<hr>
+
+<h3>📁 Folders</h3>
+
+<input
+    type="text"
+    id="folderName"
+    placeholder="New folder name">
+
+<button id="createFolderBtn" type="button">
+Create Folder
+</button>
+
+<p>
+    <button id="backBtn" type="button">⬅ Back</button>
+    <strong id="currentFolder">My Files</strong>
+</p>
+
+<hr>
+
+<h3>📤 Upload Files</h3>
+
+<input type="file" id="fileInput" multiple>
 
 <button id="uploadBtn" type="button">
 Upload
@@ -126,21 +38,19 @@ Upload
 
 <hr>
 
-<h3>Stored Files</h3>
+<h3>🔍 Search Files</h3>
+
+<input
+    type="search"
+    id="searchInput"
+    placeholder="Search files...">
 
 <button id="refreshBtn" type="button">
 Refresh Files
 </button>
 
+<h3>📂 Stored Files</h3>
+
 <div id="fileList"></div>
 
 </div>
-
-<p id="status" role="status"></p>
-
-</div>
-
-<script src="./app.js"></script>
-
-</body>
-</html>
