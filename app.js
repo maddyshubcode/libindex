@@ -4,209 +4,419 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
 "sb_publishable_-XaVML2xfH619BDL7ADaaw_pcPP-wrq";
 
-const supabaseClient = window.supabase.createClient(
+const db = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
 
-const loginSection = document.getElementById("loginSection");
-const vaultSection = document.getElementById("vaultSection");
-const loginForm = document.getElementById("loginForm");
-const fileInput = document.getElementById("fileInput");
-const fileList = document.getElementById("fileList");
-const statusText = document.getElementById("status");
-const uploadBtn = document.getElementById("uploadBtn");
+const $ = id => document.getElementById(id);
 
-function showStatus(message) {
-    statusText.textContent = message;
+let currentPath = "";
+let displayedItems = [];
+let busy = false;
+
+function status(message) {
+    $("status").textContent = message;
+}
+
+function cleanName(name) {
+    return name.trim().replace(/[\/\\]/g, "_");
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+
+    if (bytes < 1048576) {
+        return (bytes / 1024).toFixed(1) + " KB";
+    }
+
+    if (bytes < 1073741824) {
+        return (bytes / 1048576).toFixed(2) + " MB";
+    }
+
+    return (bytes / 1073741824).toFixed(2) + " GB";
 }
 
 async function showSession(session) {
-    if (!session) {
-        loginSection.hidden = false;
-        vaultSection.hidden = true;
-        fileList.replaceChildren();
-        return;
+    $("loginSection").hidden = !!session;
+    $("vaultSection").hidden = !session;
+
+    if (session) {
+        $("userEmail").textContent =
+            "Signed in as: " + session.user.email;
+
+        await loadFiles();
+    } else {
+        displayedItems = [];
+        $("fileList").replaceChildren();
     }
-
-    loginSection.hidden = true;
-    vaultSection.hidden = false;
-
-    document.getElementById("userEmail").textContent =
-        "Signed in as: " + session.user.email;
-
-    await loadFiles();
 }
 
-loginForm.addEventListener("submit", async event => {
+// LOGIN
+$("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
 
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
-
-    const loginBtn = document.getElementById("loginBtn");
-    loginBtn.disabled = true;
-    showStatus("Signing in...");
+    const button = $("loginBtn");
+    button.disabled = true;
 
     try {
         const { data, error } =
-            await supabaseClient.auth.signInWithPassword({
-                email,
-                password
+            await db.auth.signInWithPassword({
+                email: $("email").value,
+                password: $("password").value
             });
 
         if (error) throw error;
 
-        document.getElementById("password").value = "";
-        showStatus("Login successful.");
+        $("password").value = "";
+        status("Login successful.");
         await showSession(data.session);
 
     } catch (error) {
-        showStatus("Login failed: " + error.message);
+        status("Login failed: " + error.message);
     } finally {
-        loginBtn.disabled = false;
+        button.disabled = false;
     }
 });
 
-document.getElementById("logoutBtn")
-    .addEventListener("click", async () => {
-        const { error } = await supabaseClient.auth.signOut();
+// LOGOUT
+$("logoutBtn").addEventListener("click", async () => {
+    const { error } = await db.auth.signOut();
 
-        if (error) {
-            showStatus("Logout failed: " + error.message);
-            return;
-        }
-
-        showStatus("Logged out.");
-        await showSession(null);
-    });
-
-async function uploadFile() {
-    const file = fileInput.files[0];
-
-    if (!file) {
-        showStatus("Please select a file first.");
+    if (error) {
+        status(error.message);
         return;
     }
 
-    uploadBtn.disabled = true;
-    showStatus("Uploading file...");
+    currentPath = "";
+    status("Logged out.");
+    await showSession(null);
+});
+
+// UPLOAD MULTIPLE FILES
+async function uploadFiles() {
+    const files = Array.from($("fileInput").files);
+
+    if (!files.length) {
+        status("Select files first.");
+        return;
+    }
+
+    $("uploadBtn").disabled = true;
+
+    let uploaded = 0;
 
     try {
-        const filename =
-            crypto.randomUUID() + "_" + file.name;
+        for (const file of files) {
+            status(
+                `Uploading ${uploaded + 1} of ${files.length}...`
+            );
 
-        const { error } = await supabaseClient.storage
-            .from("files")
-            .upload(filename, file);
+            const name =
+                crypto.randomUUID() + "_" + cleanName(file.name);
 
-        if (error) throw error;
+            const path = currentPath + name;
 
-        showStatus("Upload successful: " + file.name);
-        fileInput.value = "";
+            const { error } = await db.storage
+                .from("files")
+                .upload(path, file);
 
-        await loadFiles();
+            if (error) throw error;
+
+            uploaded++;
+        }
+
+        $("fileInput").value = "";
+        status(`${uploaded} file(s) uploaded successfully.`);
 
     } catch (error) {
-        showStatus("Upload failed: " + error.message);
+        status(
+            `${uploaded} uploaded. Upload failed: ${error.message}`
+        );
     } finally {
-        uploadBtn.disabled = false;
+        $("uploadBtn").disabled = false;
+        await loadFiles();
     }
 }
 
-async function loadFiles() {
-    fileList.textContent = "Loading files...";
+// CREATE FOLDER
+async function createFolder() {
+    const name = cleanName($("folderName").value);
+
+    if (!name || name === "." || name === "..") {
+        status("Enter a valid folder name.");
+        return;
+    }
 
     try {
-        const { data, error } = await supabaseClient.storage
+        const path = currentPath + name + "/.keep";
+
+        const { error } = await db.storage
             .from("files")
-            .list("", {
-                limit: 100,
-                sortBy: {
-                    column: "created_at",
-                    order: "desc"
-                }
-            });
+            .upload(
+                path,
+                new Blob(["Folder marker"], {
+                    type: "text/plain"
+                })
+            );
 
         if (error) throw error;
 
-        fileList.replaceChildren();
-
-        const files = (data || []).filter(
-            file => file.id !== null
-        );
-
-        if (files.length === 0) {
-            fileList.textContent = "No files uploaded yet.";
-            return;
-        }
-
-        files.forEach(file => {
-            const row = document.createElement("div");
-            row.className = "file";
-
-            const name = document.createElement("span");
-            name.textContent = file.name;
-
-            const link = document.createElement("a");
-            link.href = "#";
-            link.textContent = "Download";
-
-            link.addEventListener("click", async event => {
-                event.preventDefault();
-                showStatus("Preparing download...");
-
-                try {
-                    const { data, error } =
-                        await supabaseClient.storage
-                            .from("files")
-                            .download(file.name);
-
-                    if (error) throw error;
-
-                    const url = URL.createObjectURL(data);
-                    const anchor = document.createElement("a");
-
-                    anchor.href = url;
-                    anchor.download = file.name;
-                    document.body.appendChild(anchor);
-                    anchor.click();
-                    anchor.remove();
-
-                    setTimeout(() => URL.revokeObjectURL(url), 60000);
-
-                    showStatus("Download started.");
-
-                } catch (error) {
-                    showStatus("Download failed: " + error.message);
-                }
-            });
-
-            row.append(name, link);
-            fileList.appendChild(row);
-        });
+        $("folderName").value = "";
+        status("Folder created.");
+        await loadFiles();
 
     } catch (error) {
-        fileList.textContent =
+        status("Folder error: " + error.message);
+    }
+}
+
+// LOAD FILES AND FOLDERS
+async function loadFiles() {
+    $("fileList").textContent = "Loading...";
+
+    try {
+        const all = [];
+        let offset = 0;
+
+        while (true) {
+            const { data, error } = await db.storage
+                .from("files")
+                .list(currentPath, {
+                    limit: 100,
+                    offset,
+                    sortBy: {
+                        column: "name",
+                        order: "asc"
+                    }
+                });
+
+            if (error) throw error;
+
+            all.push(...data);
+
+            if (data.length < 100) break;
+            offset += 100;
+        }
+
+        displayedItems = all.filter(
+            item => item.name !== ".keep"
+        );
+
+        $("currentFolder").textContent =
+            currentPath || "My Files";
+
+        $("backBtn").disabled = !currentPath;
+
+        renderFiles();
+        await updateStats();
+
+    } catch (error) {
+        $("fileList").textContent =
             "Could not load files: " + error.message;
     }
 }
 
-uploadBtn.addEventListener("click", uploadFile);
+// SEARCH AND DISPLAY
+function renderFiles() {
+    const query = $("searchInput").value.toLowerCase();
+    const container = $("fileList");
 
-document.getElementById("refreshBtn")
-    .addEventListener("click", loadFiles);
+    container.replaceChildren();
 
-async function initialize() {
-    const { data, error } =
-        await supabaseClient.auth.getSession();
+    const filtered = displayedItems.filter(
+        item => item.name.toLowerCase().includes(query)
+    );
+
+    if (!filtered.length) {
+        container.textContent = "No matching files or folders.";
+        return;
+    }
+
+    filtered.forEach(item => {
+        const isFolder = item.id == null;
+
+        const row = document.createElement("div");
+        row.className = "file";
+
+        const info = document.createElement("span");
+        info.textContent =
+            (isFolder ? "📁 " : "📄 ") +
+            item.name +
+            (isFolder ? "" :
+                " (" + formatSize(item.metadata?.size || 0) + ")");
+
+        const actions = document.createElement("span");
+
+        const open = document.createElement("button");
+
+        open.type = "button";
+        open.textContent = isFolder ? "Open" : "Download";
+
+        open.addEventListener("click", () => {
+            if (isFolder) {
+                currentPath += item.name + "/";
+                $("searchInput").value = "";
+                loadFiles();
+            } else {
+                downloadFile(currentPath + item.name, item.name);
+            }
+        });
+
+        actions.appendChild(open);
+
+        if (!isFolder) {
+            const del = document.createElement("button");
+
+            del.type = "button";
+            del.textContent = "Delete";
+            del.style.background = "#c62828";
+            del.style.marginLeft = "8px";
+
+            del.addEventListener("click", () => {
+                deleteFile(currentPath + item.name);
+            });
+
+            actions.appendChild(del);
+        }
+
+        row.append(info, actions);
+        container.appendChild(row);
+    });
+}
+
+// DOWNLOAD
+async function downloadFile(path, name) {
+    try {
+        status("Preparing download...");
+
+        const { data, error } = await db.storage
+            .from("files")
+            .download(path);
+
+        if (error) throw error;
+
+        const url = URL.createObjectURL(data);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+        status("Download started.");
+
+    } catch (error) {
+        status("Download failed: " + error.message);
+    }
+}
+
+// DELETE
+async function deleteFile(path) {
+    if (!confirm("Permanently delete this file?")) return;
+
+    try {
+        const { error } = await db.storage
+            .from("files")
+            .remove([path]);
+
+        if (error) throw error;
+
+        status("File deleted.");
+        await loadFiles();
+
+    } catch (error) {
+        status("Delete failed: " + error.message);
+    }
+}
+
+// STORAGE DASHBOARD
+async function updateStats() {
+    try {
+        let count = 0;
+        let total = 0;
+
+        // Recursively count files, including subfolders.
+        async function scan(path, depth = 0) {
+            if (depth > 20) {
+                throw new Error("Folder nesting limit reached.");
+            }
+
+            let offset = 0;
+
+            while (true) {
+                const { data, error } = await db.storage
+                    .from("files")
+                    .list(path, {
+                        limit: 100,
+                        offset
+                    });
+
+                if (error) throw error;
+
+                for (const item of data) {
+                    if (item.id == null) {
+                        await scan(
+                            path + item.name + "/",
+                            depth + 1
+                        );
+                    } else if (item.name !== ".keep") {
+                        count++;
+                        total += Number(item.metadata?.size || 0);
+                    }
+                }
+
+                if (data.length < 100) break;
+                offset += 100;
+            }
+        }
+
+        await scan("");
+
+        $("storageStats").textContent =
+            `${count} files | ${formatSize(total)} stored`;
+
+    } catch (error) {
+        $("storageStats").textContent =
+            "Storage information unavailable: " + error.message;
+    }
+}
+
+// BUTTON EVENTS
+$("uploadBtn").addEventListener("click", uploadFiles);
+
+$("createFolderBtn").addEventListener(
+    "click",
+    createFolder
+);
+
+$("refreshBtn").addEventListener("click", loadFiles);
+
+$("searchInput").addEventListener("input", renderFiles);
+
+$("backBtn").addEventListener("click", () => {
+    const parts = currentPath.replace(/\/$/, "").split("/");
+    parts.pop();
+
+    currentPath = parts.length
+        ? parts.join("/") + "/"
+        : "";
+
+    $("searchInput").value = "";
+    loadFiles();
+});
+
+// START
+(async () => {
+    const { data, error } = await db.auth.getSession();
 
     if (error) {
-        showStatus(error.message);
+        status(error.message);
         return;
     }
 
     await showSession(data.session);
-}
-
-initialize();
+})();
