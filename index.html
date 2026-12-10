@@ -71,10 +71,10 @@ border-bottom:1px solid #ddd;
 const SUPABASE_URL = "https://ltajlxkvsowrzdjnnvzt.supabase.co/rest/v1/";
 const SUPABASE_KEY = "sb_publishable_-XaVML2xfH619BDL7ADaaw_pcPP-wrq";
 
-const supabase = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);;
 
 async function uploadFile(){
 
