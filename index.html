@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,141 +11,269 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+:root {
+    --glass: rgba(255,255,255,0.09);
+    --border: rgba(255,255,255,0.18);
+    --text: #f8faff;
+    --muted: #c7c9e6;
+    --accent: #a78bfa;
+}
 
 * {
     box-sizing: border-box;
 }
 
 body {
-    font-family: Arial, sans-serif;
-    background: #f4f6f9;
     margin: 0;
-    padding: 20px;
-    color: #222;
+    min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(ellipse at 15% 15%, #46349b 0%, transparent 42%),
+        radial-gradient(ellipse at 85% 80%, #135b85 0%, transparent 45%),
+        linear-gradient(135deg, #0c1029, #191a42 55%, #0b1836);
+    background-attachment: fixed;
+    padding: 25px 15px;
 }
 
 .container {
-    max-width: 900px;
-    margin: 20px auto;
-    background: white;
-    padding: 30px;
-    border-radius: 14px;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    max-width: 1050px;
+    margin: 25px auto;
+    padding: 35px;
+    background: rgba(18,23,55,0.72);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--border);
+    border-radius: 25px;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.35);
+    animation: appear 0.6s ease;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+header {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.logo {
+    font-size: 55px;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 15px #a78bfa88);
 }
 
 h1 {
-    text-align: center;
-    color: #0078d7;
-    margin-bottom: 30px;
+    font-size: clamp(26px, 5vw, 42px);
+    margin: 10px 0;
+    background: linear-gradient(90deg, #ffffff, #b9a3ff, #67e8f9);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 25px;
+    margin: 20px 0;
+    transition: border-color 0.3s, transform 0.3s;
+}
+
+.card:hover {
+    border-color: rgba(167,139,250,0.55);
 }
 
 h3 {
-    color: #222;
-    margin-top: 22px;
+    margin-top: 0;
+    font-size: 20px;
+    color: #e5ddff;
 }
 
 input {
-    padding: 10px;
-    margin: 6px 0;
-    max-width: 100%;
-    border: 1px solid #ccc;
-    border-radius: 6px;
+    width: 100%;
+    padding: 13px 15px;
+    margin: 8px 0;
+    border-radius: 11px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.07);
+    color: white;
+    font: inherit;
+    outline: none;
 }
 
-input[type="email"],
-input[type="password"],
-input[type="text"],
-input[type="search"] {
-    width: 100%;
-    max-width: 400px;
+input:focus {
+    border-color: #a78bfa;
+    box-shadow: 0 0 0 3px rgba(167,139,250,0.18);
+}
+
+input::placeholder {
+    color: #aeb2d0;
+}
+
+input[type="file"] {
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button {
+    border: 0;
+    padding: 9px 14px;
+    border-radius: 8px;
+    background: #ded5ff;
+    color: #24154c;
+    cursor: pointer;
 }
 
 button {
-    background: #0078d7;
-    color: white;
-    padding: 10px 18px;
+    padding: 12px 20px;
     border: none;
-    border-radius: 6px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
     cursor: pointer;
-    margin: 5px 3px 5px 0;
+    margin: 5px 5px 5px 0;
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-button:hover {
-    background: #005fa3;
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(124,58,237,0.4);
 }
 
 button:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
-hr {
-    border: none;
-    border-top: 1px solid #ddd;
-    margin: 22px 0;
+button:focus-visible, a:focus-visible {
+    outline: 3px solid #67e8f9;
+    outline-offset: 3px;
+}
+
+.secondary {
+    background: rgba(255,255,255,0.13);
+    border: 1px solid var(--border);
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 20px;
+}
+
+.stat {
+    font-size: 22px;
+    font-weight: bold;
+    color: #b8a4ff;
 }
 
 .file {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 15px;
-    padding: 12px;
-    border-bottom: 1px solid #ddd;
+    gap: 12px;
+    padding: 14px;
+    margin: 10px 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.06);
     overflow-wrap: anywhere;
 }
 
-.file span {
+.file > span:first-child {
     min-width: 0;
 }
 
-.file span:last-child {
+.file > span:last-child {
     display: flex;
     flex-wrap: wrap;
     flex-shrink: 0;
 }
 
-#status {
-    margin-top: 18px;
-    font-weight: bold;
-    color: #0078d7;
-    overflow-wrap: anywhere;
+.file:hover {
+    background: rgba(167,139,250,0.14);
 }
 
-#storageStats {
-    background: #eaf4ff;
-    padding: 15px;
-    border-radius: 8px;
-    color: #005fa3;
-    font-weight: bold;
+#status {
+    color: #a5f3fc;
+    margin-top: 20px;
+    overflow-wrap: anywhere;
 }
 
 #currentFolder {
-    color: #0078d7;
+    color: #c4b5fd;
     overflow-wrap: anywhere;
 }
 
-#fileList {
-    margin-top: 15px;
+#userEmail {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.music-toggle {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 100;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 50px;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    box-shadow: 0 10px 30px rgba(236,72,153,0.3);
+}
+
+.music-toggle.playing {
+    box-shadow: 0 0 25px rgba(236,72,153,0.7);
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    margin: 35px 0 60px;
+    font-size: 13px;
 }
 
 [hidden] {
     display: none !important;
 }
 
-@media (max-width: 600px) {
-
-    body {
-        padding: 10px;
-    }
-
+@media(max-width:650px) {
     .container {
-        padding: 16px;
+        padding: 18px;
         margin: 10px auto;
     }
 
-    h1 {
-        font-size: 24px;
+    .grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .card {
+        padding: 18px;
     }
 
     .file {
@@ -154,170 +281,302 @@ hr {
         align-items: flex-start;
     }
 
-    button {
-        padding: 10px 12px;
+    .music-toggle {
+        bottom: 12px;
+        right: 12px;
     }
 }
 
+@media(prefers-reduced-motion:reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
 </style>
-
 </head>
 
 <body>
 
 <div class="container">
 
-<h1>🔐 My Private File Vault</h1>
+<header>
+    <div class="logo">🔐</div>
+    <h1>My Private File Vault</h1>
+    <p class="subtitle">
+        Your personal space. Your files. Your memories.
+    </p>
+</header>
 
-<!-- LOGIN SECTION -->
+<!-- LOGIN -->
 
-<div id="loginSection">
+<div id="loginSection" class="card">
+    <h3>✨ Welcome Back</h3>
+    <p class="subtitle">Sign in to access your private cloud.</p>
 
-<h3>Login to Your Vault</h3>
+    <form id="loginForm">
+        <input
+            id="email"
+            type="email"
+            placeholder="Email address"
+            autocomplete="username"
+            required
+        >
 
-<form id="loginForm">
+        <input
+            id="password"
+            type="password"
+            placeholder="Password"
+            autocomplete="current-password"
+            required
+        >
 
-<input
-    type="email"
-    id="email"
-    placeholder="Email Address"
-    autocomplete="username"
-    required
->
-
-<br>
-
-<input
-    type="password"
-    id="password"
-    placeholder="Password"
-    autocomplete="current-password"
-    required
->
-
-<br><br>
-
-<button type="submit" id="loginBtn">
-🔓 Login
-</button>
-
-</form>
-
+        <button id="loginBtn" type="submit">
+            🔓 Unlock My Vault
+        </button>
+    </form>
 </div>
 
-
-<!-- MAIN VAULT SECTION -->
+<!-- VAULT -->
 
 <div id="vaultSection" hidden>
 
-<p id="userEmail"></p>
+    <div class="toolbar">
+        <p id="userEmail"></p>
 
-<button id="logoutBtn" type="button">
-🚪 Logout
-</button>
+        <button id="logoutBtn" class="secondary" type="button">
+            🚪 Logout
+        </button>
+    </div>
 
-<hr>
+    <!-- DASHBOARD -->
 
+    <div class="card">
+        <h3>📊 Storage Overview</h3>
 
-<!-- STORAGE DASHBOARD -->
+        <p id="storageStats" class="stat">
+            Loading storage information...
+        </p>
 
-<h3>📊 Storage Dashboard</h3>
+        <p class="subtitle">
+            Your files, organized in one secure place.
+        </p>
+    </div>
 
-<p id="storageStats">
-Loading storage information...
-</p>
+    <div class="grid">
 
-<hr>
+        <!-- FOLDERS -->
 
+        <div class="card">
+            <h3>📁 Create Folder</h3>
 
-<!-- FOLDER MANAGEMENT -->
+            <input
+                id="folderName"
+                type="text"
+                placeholder="Folder name"
+            >
 
-<h3>📁 Folder Management</h3>
+            <button id="createFolderBtn" type="button">
+                + Create Folder
+            </button>
+        </div>
 
-<input
-    type="text"
-    id="folderName"
-    placeholder="Enter new folder name"
->
+        <!-- UPLOAD -->
 
-<button id="createFolderBtn" type="button">
-➕ Create Folder
-</button>
+        <div class="card">
+            <h3>☁️ Upload Files</h3>
 
-<br><br>
+            <input
+                id="fileInput"
+                type="file"
+                multiple
+            >
 
-<button id="backBtn" type="button">
-⬅ Back
-</button>
+            <button id="uploadBtn" type="button">
+                ⬆ Upload Files
+            </button>
+        </div>
 
-<strong id="currentFolder">
-My Files
-</strong>
+    </div>
 
-<hr>
+    <!-- FILE EXPLORER -->
 
+    <div class="card">
 
-<!-- FILE UPLOAD -->
+        <h3>📂 File Explorer</h3>
 
-<h3>📤 Upload Files</h3>
+        <div class="toolbar">
+            <div>
+                <button
+                    id="backBtn"
+                    class="secondary"
+                    type="button"
+                >
+                    ← Back
+                </button>
 
-<p>Select one or multiple files to upload.</p>
+                <strong id="currentFolder">My Files</strong>
+            </div>
 
-<input
-    type="file"
-    id="fileInput"
-    multiple
->
+            <button
+                id="refreshBtn"
+                class="secondary"
+                type="button"
+            >
+                🔄 Refresh
+            </button>
+        </div>
 
-<br><br>
+        <input
+            id="searchInput"
+            type="search"
+            placeholder="🔍 Search your files and folders..."
+            aria-label="Search files and folders"
+        >
 
-<button id="uploadBtn" type="button">
-⬆ Upload Files
-</button>
+        <div id="fileList">
+            Loading files...
+        </div>
 
-<hr>
+    </div>
 
-
-<!-- FILE SEARCH -->
-
-<h3>🔍 Search Files</h3>
-
-<input
-    type="search"
-    id="searchInput"
-    placeholder="Search your files..."
->
-
-<br><br>
-
-<button id="refreshBtn" type="button">
-🔄 Refresh Files
-</button>
-
-<hr>
-
-
-<!-- STORED FILES -->
-
-<h3>📂 Stored Files</h3>
-
-<div id="fileList">
-Loading files...
 </div>
-
-</div>
-
-
-<!-- STATUS MESSAGE -->
 
 <p id="status" role="status" aria-live="polite"></p>
 
+<footer>
+    💜 My Private File Vault
+    <br><br>
+    Made with care • Powered by Supabase
+</footer>
+
 </div>
 
+<!-- MUSIC BUTTON -->
 
-<!-- APPLICATION JAVASCRIPT -->
+<button
+    id="musicToggle"
+    class="music-toggle"
+    type="button"
+    aria-pressed="false"
+    aria-label="Turn background music on"
+>
+    🎵 Music OFF
+</button>
+
+<!-- EXISTING VAULT LOGIC -->
 
 <script src="./app.js"></script>
+
+<!-- GENTLE BACKGROUND MUSIC -->
+
+<script>
+(() => {
+    const button = document.getElementById("musicToggle");
+
+    let audioContext = null;
+    let timer = null;
+    let playing = false;
+    let noteIndex = 0;
+
+    // Gentle romantic instrumental melody.
+    // Notes are generated in the browser.
+    const melody = [
+        392.00, 440.00, 523.25, 440.00,
+        392.00, 329.63, 349.23, 392.00,
+        440.00, 523.25, 587.33, 523.25,
+        440.00, 392.00, 349.23, 329.63
+    ];
+
+    function playNote(frequency) {
+        if (!audioContext) return;
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+
+        const now = audioContext.currentTime;
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.start(now);
+        oscillator.stop(now + 0.65);
+    }
+
+    function updateButton() {
+        button.textContent = playing
+            ? "🎶 Music ON"
+            : "🎵 Music OFF";
+
+        button.classList.toggle("playing", playing);
+        button.setAttribute("aria-pressed", String(playing));
+        button.setAttribute(
+            "aria-label",
+            playing
+                ? "Turn background music off"
+                : "Turn background music on"
+        );
+    }
+
+    button.addEventListener("click", async () => {
+        if (playing) {
+            playing = false;
+            clearInterval(timer);
+            timer = null;
+
+            if (audioContext) {
+                await audioContext.suspend();
+            }
+
+            updateButton();
+            return;
+        }
+
+        try {
+            const AudioContextClass =
+                window.AudioContext || window.webkitAudioContext;
+
+            if (!AudioContextClass) {
+                throw new Error("Audio is not supported in this browser.");
+            }
+
+            if (!audioContext) {
+                audioContext = new AudioContextClass();
+            }
+
+            await audioContext.resume();
+
+            playing = true;
+
+            playNote(melody[noteIndex]);
+            noteIndex = (noteIndex + 1) % melody.length;
+
+            timer = setInterval(() => {
+                playNote(melody[noteIndex]);
+                noteIndex = (noteIndex + 1) % melody.length;
+            }, 650);
+
+            updateButton();
+
+        } catch (error) {
+            playing = false;
+            updateButton();
+
+            document.getElementById("status").textContent =
+                "Music unavailable: " + error.message;
+        }
+    });
+
+    updateButton();
+})();
+</script>
 
 </body>
 </html>
