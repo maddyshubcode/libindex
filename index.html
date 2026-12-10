@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>My File Vault</title>
+<title>My Private File Vault</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -29,6 +29,13 @@ h1 {
     color: #0078d7;
 }
 
+input {
+    padding: 10px;
+    margin: 6px 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
 button {
     background: #0078d7;
     color: white;
@@ -40,7 +47,6 @@ button {
 
 button:disabled {
     opacity: 0.5;
-    cursor: wait;
 }
 
 .file {
@@ -66,7 +72,49 @@ a {
 
 <div class="container">
 
-<h1>📁 My File Vault</h1>
+<h1>🔐 My Private File Vault</h1>
+
+<div id="loginSection">
+
+<h3>Login</h3>
+
+<form id="loginForm">
+
+<input
+type="email"
+id="email"
+placeholder="Email address"
+autocomplete="username"
+required>
+
+<br>
+
+<input
+type="password"
+id="password"
+placeholder="Password"
+autocomplete="current-password"
+required>
+
+<br><br>
+
+<button type="submit" id="loginBtn">
+Login
+</button>
+
+</form>
+
+</div>
+
+<div id="vaultSection" hidden>
+
+<p id="userEmail"></p>
+
+<button id="logoutBtn" type="button">
+Logout
+</button>
+
+<hr>
 
 <h3>Upload Files</h3>
 
@@ -75,8 +123,6 @@ a {
 <button id="uploadBtn" type="button">
 Upload
 </button>
-
-<p id="status" role="status"></p>
 
 <hr>
 
@@ -87,6 +133,10 @@ Refresh Files
 </button>
 
 <div id="fileList"></div>
+
+</div>
+
+<p id="status" role="status"></p>
 
 </div>
 
