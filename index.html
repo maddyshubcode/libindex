@@ -90,7 +90,7 @@ const filename =
 Date.now() + "_" + file.name;
 
 const {error} =
-await supabase.storage
+await supabaseClient.storage
 .from('files')
 .upload(filename,file);
 
@@ -108,7 +108,7 @@ loadFiles();
 async function loadFiles(){
 
 const {data,error} =
-await supabase.storage
+await supabaseClient.storage
 .from('files')
 .list('',{
 limit:100
