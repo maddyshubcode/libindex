@@ -1,156 +1,135 @@
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My File Vault</title>
+const SUPABASE_URL =
+"https://ltajlxkvsowrzdjnnvzt.supabase.co";
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+const SUPABASE_KEY =
+"sb_publishable_-XaVML2xfH619BDL7ADaaw_pcPP-wrq";
 
-<style>
-body{
-font-family:Arial,sans-serif;
-background:#f4f4f4;
-margin:0;
-padding:20px;
-}
-
-.container{
-max-width:900px;
-background:white;
-padding:20px;
-border-radius:10px;
-margin:auto;
-}
-
-h1{
-text-align:center;
-}
-
-input[type="file"]{
-margin-right:10px;
-}
-
-button{
-padding:8px 15px;
-background:#0078d7;
-color:white;
-border:none;
-border-radius:5px;
-cursor:pointer;
-}
-
-.file{
-display:flex;
-justify-content:space-between;
-padding:10px;
-border-bottom:1px solid #ddd;
-}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<h1>My File Vault</h1>
-
-<input type="file" id="fileInput">
-<button onclick="uploadFile()">Upload</button>
-
-<hr>
-
-<h3>Stored Files</h3>
-
-<div id="fileList"></div>
-
-</div>
-
-<script>
-
-const SUPABASE_URL = "https://ltajlxkvsowrzdjnnvzt.supabase.co/rest/v1/";
-const SUPABASE_KEY = "sb_publishable_-XaVML2xfH619BDL7ADaaw_pcPP-wrq";
-
-const supabase = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
 );
 
-async function uploadFile(){
+const fileInput = document.getElementById("fileInput");
+const fileList = document.getElementById("fileList");
+const statusText = document.getElementById("status");
+const uploadBtn = document.getElementById("uploadBtn");
 
-const file =
-document.getElementById('fileInput').files[0];
-
-if(!file){
-alert("Select a file first");
-return;
+function showStatus(message) {
+    statusText.textContent = message;
 }
 
-const filename =
-Date.now() + "_" + file.name;
+async function uploadFile() {
+    const file = fileInput.files[0];
 
-const {error} =
-await supabase.storage
-.from('files')
-.upload(filename,file);
+    if (!file) {
+        showStatus("Please select a file first.");
+        return;
+    }
 
-if(error){
-alert(error.message);
-return;
+    uploadBtn.disabled = true;
+    showStatus("Uploading file...");
+
+    try {
+        const filename =
+            crypto.randomUUID() + "_" + file.name;
+
+        const { error } = await supabaseClient.storage
+            .from("files")
+            .upload(filename, file);
+
+        if (error) throw error;
+
+        showStatus("✅ Upload successful: " + file.name);
+        fileInput.value = "";
+
+        await loadFiles();
+
+    } catch (error) {
+        showStatus("Upload failed: " + error.message);
+    } finally {
+        uploadBtn.disabled = false;
+    }
 }
 
-alert("Upload successful");
+async function loadFiles() {
+    fileList.textContent = "Loading files...";
+
+    try {
+        const { data, error } = await supabaseClient.storage
+            .from("files")
+            .list("", {
+                limit: 100,
+                sortBy: {
+                    column: "created_at",
+                    order: "desc"
+                }
+            });
+
+        if (error) throw error;
+
+        fileList.replaceChildren();
+
+        const files = (data || []).filter(
+            file => file.id !== null
+        );
+
+        if (files.length === 0) {
+            fileList.textContent = "No files uploaded yet.";
+            return;
+        }
+
+        files.forEach(file => {
+            const row = document.createElement("div");
+            row.className = "file";
+
+            const name = document.createElement("span");
+            name.textContent = file.name;
+
+            const link = document.createElement("a");
+            link.textContent = "Download";
+            link.href = "#";
+
+            link.addEventListener("click", async event => {
+                event.preventDefault();
+                showStatus("Preparing download...");
+
+                try {
+                    const { data, error } =
+                        await supabaseClient.storage
+                            .from("files")
+                            .download(file.name);
+
+                    if (error) throw error;
+
+                    const url = URL.createObjectURL(data);
+                    const anchor = document.createElement("a");
+
+                    anchor.href = url;
+                    anchor.download = file.name;
+                    document.body.appendChild(anchor);
+                    anchor.click();
+                    anchor.remove();
+
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                    showStatus("Download started.");
+                } catch (error) {
+                    showStatus("Download failed: " + error.message);
+                }
+            });
+
+            row.append(name, link);
+            fileList.appendChild(row);
+        });
+
+    } catch (error) {
+        fileList.textContent =
+            "Could not load files: " + error.message;
+    }
+}
+
+uploadBtn.addEventListener("click", uploadFile);
+
+document.getElementById("refreshBtn")
+    .addEventListener("click", loadFiles);
 
 loadFiles();
-
-}
-
-async function loadFiles(){
-
-const {data,error} =
-await supabase.storage
-.from('files')
-.list('',{
-limit:100
-});
-
-if(error){
-console.log(error);
-return;
-}
-
-const container =
-document.getElementById('fileList');
-
-container.innerHTML='';
-
-data.forEach(file=>{
-
-const {data:urlData} =
-supabase.storage
-.from('files')
-.getPublicUrl(file.name);
-
-container.innerHTML += `
-<div class="file">
-
-<span>${file.name}</span>
-
-<a href="${urlData.publicUrl}"
-download>
-Download
-</a>
-
-</div>
-`;
-
-});
-
-}
-
-loadFiles();
-
-</script>
-
-</body>
-</html>
