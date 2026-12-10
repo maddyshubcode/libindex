@@ -9,6 +9,9 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
+const loginSection = document.getElementById("loginSection");
+const vaultSection = document.getElementById("vaultSection");
+const loginForm = document.getElementById("loginForm");
 const fileInput = document.getElementById("fileInput");
 const fileList = document.getElementById("fileList");
 const statusText = document.getElementById("status");
@@ -17,6 +20,66 @@ const uploadBtn = document.getElementById("uploadBtn");
 function showStatus(message) {
     statusText.textContent = message;
 }
+
+async function showSession(session) {
+    if (!session) {
+        loginSection.hidden = false;
+        vaultSection.hidden = true;
+        fileList.replaceChildren();
+        return;
+    }
+
+    loginSection.hidden = true;
+    vaultSection.hidden = false;
+
+    document.getElementById("userEmail").textContent =
+        "Signed in as: " + session.user.email;
+
+    await loadFiles();
+}
+
+loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const loginBtn = document.getElementById("loginBtn");
+    loginBtn.disabled = true;
+    showStatus("Signing in...");
+
+    try {
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+                email,
+                password
+            });
+
+        if (error) throw error;
+
+        document.getElementById("password").value = "";
+        showStatus("Login successful.");
+        await showSession(data.session);
+
+    } catch (error) {
+        showStatus("Login failed: " + error.message);
+    } finally {
+        loginBtn.disabled = false;
+    }
+});
+
+document.getElementById("logoutBtn")
+    .addEventListener("click", async () => {
+        const { error } = await supabaseClient.auth.signOut();
+
+        if (error) {
+            showStatus("Logout failed: " + error.message);
+            return;
+        }
+
+        showStatus("Logged out.");
+        await showSession(null);
+    });
 
 async function uploadFile() {
     const file = fileInput.files[0];
@@ -39,7 +102,7 @@ async function uploadFile() {
 
         if (error) throw error;
 
-        showStatus("✅ Upload successful: " + file.name);
+        showStatus("Upload successful: " + file.name);
         fileInput.value = "";
 
         await loadFiles();
@@ -86,8 +149,8 @@ async function loadFiles() {
             name.textContent = file.name;
 
             const link = document.createElement("a");
-            link.textContent = "Download";
             link.href = "#";
+            link.textContent = "Download";
 
             link.addEventListener("click", async event => {
                 event.preventDefault();
@@ -111,7 +174,9 @@ async function loadFiles() {
                     anchor.remove();
 
                     setTimeout(() => URL.revokeObjectURL(url), 60000);
+
                     showStatus("Download started.");
+
                 } catch (error) {
                     showStatus("Download failed: " + error.message);
                 }
@@ -132,4 +197,16 @@ uploadBtn.addEventListener("click", uploadFile);
 document.getElementById("refreshBtn")
     .addEventListener("click", loadFiles);
 
-loadFiles();
+async function initialize() {
+    const { data, error } =
+        await supabaseClient.auth.getSession();
+
+    if (error) {
+        showStatus(error.message);
+        return;
+    }
+
+    await showSession(data.session);
+}
+
+initialize();
